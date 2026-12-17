@@ -28,6 +28,32 @@
   var currentUser = null;
   var appScriptLoaded = false;
 
+  // This control only launches Valto. Valto checks its own session and project access.
+  var compass = document.createElement('button');
+  compass.type = 'button';
+  compass.className = 'hub-compass';
+  compass.hidden = true;
+  compass.title = 'Ask Compass (opens in a new window)';
+  compass.setAttribute('aria-label', compass.title);
+  document.body.appendChild(compass);
+  var compassExpires = 0;
+  var compassTimer;
+  function updateCompass(session) {
+    clearTimeout(compassTimer);
+    compassExpires = session && session.user && session.user.id && Number.isFinite(session.expires_at)
+      ? session.expires_at * 1000 : 0;
+    var remaining = compassExpires - Date.now();
+    compass.hidden = remaining <= 0;
+    if (!compass.hidden) {
+      compassTimer = setTimeout(function () { compass.hidden = true; }, remaining);
+    }
+  }
+  compass.addEventListener('click', function () {
+    if (compass.hidden || compassExpires <= Date.now() || (gateEl && !gateEl.classList.contains('is-hidden'))) return;
+    window.open('https://valto-ai-suite.vercel.app/compass/embedded/digital-marketing-hub',
+      '_blank', 'popup,width=460,height=740,noopener,noreferrer');
+  });
+
   // Vistas que un rol "contributor" (todo el equipo salvo el admin) sí
   // puede editar, las que ya alimentan ellos mismos. Todo lo demás queda
   // de solo lectura, reforzado también en las políticas de Supabase.
@@ -321,6 +347,8 @@
   // al rol real. Se ignora el evento INITIAL_SESSION para no arrancar todo
   // dos veces.
   supabase.auth.onAuthStateChange(function (event, session) {
+    // Include INITIAL_SESSION, token refreshes and sign-out, even while the app is loading.
+    updateCompass(event === 'SIGNED_OUT' ? null : session);
     if (event === 'INITIAL_SESSION') return;
     if (session && session.user) {
       bootHub(session.user);
