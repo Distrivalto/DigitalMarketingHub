@@ -2196,6 +2196,47 @@ ul { list-style: none; }
 }
 .hub-admin-login-btn:hover { opacity: 1; color: var(--ink); }
 .hub-admin-login-btn.is-signed-in { border-color: var(--blue); color: var(--blue); }
+.hub-compass {
+  position: fixed;
+  right: max(18px, env(safe-area-inset-right));
+  bottom: calc(72px + env(safe-area-inset-bottom));
+  z-index: 39;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--navy);
+  color: var(--white);
+  box-shadow: 0 4px 15px rgba(10, 15, 60, .23);
+}
+.hub-compass::before, .hub-compass::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+}
+.hub-compass::before {
+  width: 23px;
+  height: 23px;
+  transform: translate(-50%, -50%) rotate(45deg);
+  border: 2px solid currentColor;
+  border-radius: 5px;
+}
+.hub-compass::after {
+  width: 3px;
+  height: 7px;
+  transform: translate(-50%, -50%);
+  border-radius: 2px;
+  background: transparent;
+  box-shadow: -4px 0 currentColor, 4px 0 currentColor;
+}
+.hub-compass:hover { background: var(--ink); }
+.hub-compass:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+.hub-compass[hidden], #authGate:not(.is-hidden) ~ .hub-compass,
+body:has(.modal-overlay.active) .hub-compass { display: none; }
+@media (max-width: 600px) {
+  .hub-compass { width: 46px; height: 46px; right: max(12px, env(safe-area-inset-right)); }
+}
+@media print { .hub-compass { display: none; } }
 .auth-logo { height: 32px; margin-bottom: 18px; }
 .auth-card h1 { font-size: 19px; margin: 0 0 4px; color: var(--ink); }
 .auth-sub { font-size: 13px; color: var(--ink-faint); margin: 0 0 20px; }

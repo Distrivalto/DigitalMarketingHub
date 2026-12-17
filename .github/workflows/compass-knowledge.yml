@@ -1,0 +1,38 @@
+name: Compass knowledge
+on:
+  pull_request:
+  push:
+    branches:
+      - '**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  evidence:
+    if: github.event_name != 'push' || github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - name: Check the evidence registered with Compass
+        shell: python
+        run: |
+          import hashlib, json, os, pathlib, re, subprocess
+          record = json.loads(pathlib.Path(".github/compass/registration.json").read_text(encoding="utf-8"))
+          if (record["version"] != 1 or record["repository"] != os.environ["GITHUB_REPOSITORY"]
+                  or not re.fullmatch(r"[a-z][a-z0-9_-]{0,60}", record["project"])):
+              raise SystemExit("Review the Compass project registration for this repository.")
+          canonical = json.dumps(record, sort_keys=True, separators=(",", ":")).encode()
+          if hashlib.sha256(canonical).hexdigest() != "d6b73d20e0c8674cd8839c482c04c6374c4252be0b27df533449960068bad56b":
+              raise SystemExit("Registration differs from the reviewed Compass inventory. Reconcile both repositories.")
+          path = record["evidence"]
+          if not re.fullmatch(r"(?:[a-zA-Z0-9_-]+/)*(?:[a-zA-Z0-9_-]+[.][a-zA-Z0-9]+|[.]gitattributes)", path):
+              raise SystemExit("Review the registered source path.")
+          raw = subprocess.check_output(["git", "cat-file", "blob", "HEAD:" + path])
+          if hashlib.sha256(raw).hexdigest() != record["sha256"]:
+              raise SystemExit("The Compass source changed. Review the private draft and update its source registration together.")
+          print("Registered source matches. This check does not publish content or grant access.")
